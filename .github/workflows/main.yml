@@ -1,0 +1,34 @@
+name: Oracle Auto Apply
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+jobs:
+  apply-stack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup OCI CLI
+        run: |
+          mkdir -p ~/.oci
+          cat <<EOF > ~/.oci/config
+          [DEFAULT]
+          user=${{ secrets.OCI_USER }}
+          fingerprint=${{ secrets.OCI_FINGERPRINT }}
+          tenancy=${{ secrets.OCI_TENANCY }}
+          region=${{ secrets.OCI_REGION }}
+          key_file=~/.oci/oci_api_key.pem
+          EOF
+          cat <<EOF > ~/.oci/oci_api_key.pem
+          ${{ secrets.OCI_KEY_CONTENT }}
+          EOF
+          chmod 600 ~/.oci/oci_api_key.pem
+          chmod 600 ~/.oci/config
+          pip install oci-cli
+
+      - name: Apply Oracle Stack
+        run: |
+          oci resource-manager job create-apply-job \
+            --stack-id "${{ secrets.STACK_OCID }}" \
+            --execution-plan-strategy AUTO_APPROVED

@@ -1,0 +1,12 @@
+# Private keys and certificates
+*.pem
+*.key
+
+# Environment files
+.env
+.env.*
+
+# Local OCI configuration
+.oci/
+oci_config
+oci/config
