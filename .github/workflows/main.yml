@@ -18,15 +18,19 @@ jobs:
           OCI_KEY_CONTENT: ${{ secrets.OCI_KEY_CONTENT }}
         run: |
           mkdir -p ~/.oci
-          printf '[DEFAULT]\nuser=%s\nfingerprint=%s\ntenancy=%s\nregion=%s\nkey_file=%s\n' \
-            "$OCI_USER" \
-            "$OCI_FINGERPRINT" \
-            "$OCI_TENANCY" \
-            "$OCI_REGION" \
-            "$HOME/.oci/oci_api_key.pem" > ~/.oci/config
+          cat <<EOF > ~/.oci/config
+          [DEFAULT]
+          user=$OCI_USER
+          fingerprint=$OCI_FINGERPRINT
+          tenancy=$OCI_TENANCY
+          region=$OCI_REGION
+          key_file=$HOME/.oci/oci_api_key.pem
+          EOF
           chmod 600 ~/.oci/config
-          printf "%s\n" "$OCI_KEY_CONTENT" > ~/.oci/oci_api_key.pem
+          printf "%s" "$OCI_KEY_CONTENT" | tr -d '[:space:]' | base64 -d > ~/.oci/oci_api_key.pem
           chmod 600 ~/.oci/oci_api_key.pem
+          openssl pkey -in ~/.oci/oci_api_key.pem -noout
+          echo "KEY OK! First line: $(head -n 1 ~/.oci/oci_api_key.pem)"
           pip install oci-cli
 
       - name: Apply Oracle Stack
