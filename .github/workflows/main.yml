@@ -10,25 +10,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Setup OCI CLI
+        env:
+          OCI_USER: ${{ secrets.OCI_USER }}
+          OCI_FINGERPRINT: ${{ secrets.OCI_FINGERPRINT }}
+          OCI_TENANCY: ${{ secrets.OCI_TENANCY }}
+          OCI_REGION: ${{ secrets.OCI_REGION }}
+          OCI_KEY_CONTENT: ${{ secrets.OCI_KEY_CONTENT }}
         run: |
           mkdir -p ~/.oci
-          cat <<EOF > ~/.oci/config
-          [DEFAULT]
-          user=${{ secrets.OCI_USER }}
-          fingerprint=${{ secrets.OCI_FINGERPRINT }}
-          tenancy=${{ secrets.OCI_TENANCY }}
-          region=${{ secrets.OCI_REGION }}
-          key_file=~/.oci/oci_api_key.pem
-          EOF
-          cat <<EOF > ~/.oci/oci_api_key.pem
-          ${{ secrets.OCI_KEY_CONTENT }}
-          EOF
-          chmod 600 ~/.oci/oci_api_key.pem
+          printf '[DEFAULT]\nuser=%s\nfingerprint=%s\ntenancy=%s\nregion=%s\nkey_file=%s\n' \
+            "$OCI_USER" \
+            "$OCI_FINGERPRINT" \
+            "$OCI_TENANCY" \
+            "$OCI_REGION" \
+            "$HOME/.oci/oci_api_key.pem" > ~/.oci/config
           chmod 600 ~/.oci/config
+          printf "%s\n" "$OCI_KEY_CONTENT" > ~/.oci/oci_api_key.pem
+          chmod 600 ~/.oci/oci_api_key.pem
           pip install oci-cli
 
       - name: Apply Oracle Stack
+        env:
+          STACK_OCID: ${{ secrets.STACK_OCID }}
+          SUPPRESS_LABEL_WARNING: "True"
         run: |
-          oci resource-manager job create-apply-job \
-            --stack-id "${{ secrets.STACK_OCID }}" \
-            --execution-plan-strategy AUTO_APPROVED
+          oci resource-manager job create-apply-job --stack-id "$STACK_OCID" --execution-plan-strategy AUTO_APPROVED
